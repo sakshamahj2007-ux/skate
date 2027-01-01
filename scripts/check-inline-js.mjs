@@ -5,11 +5,11 @@ import { spawnSync } from 'node:child_process';
 
 const htmlPath = path.resolve('index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
-const modules = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-  .filter(([, attrs]) => /type\\s*=\\s*["']module["']/i.test(attrs));
+const modules = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  .filter(([, attrs]) => /type\s*=\s*["']module["']/i.test(attrs));
 
 if (modules.length !== 1) {
-  console.error(`Expected exactly one inline module script; found ${modules.length}.`);
+  console.error('Expected exactly one inline module script; found ' + modules.length + '.');
   process.exit(1);
 }
 
