@@ -145,6 +145,9 @@
       text-shadow: 0 4px 16px rgba(0,0,0,0.85);
     }
 
+    #apex-performance { position: fixed; right: 12px; bottom: 12px; z-index: 50; pointer-events: none; padding: 6px 9px; border-radius: 9px; color: rgba(255,247,237,.88); background: rgba(12,9,12,.62); border: 1px solid rgba(251,191,36,.22); font: 10px 'JetBrains Mono', monospace; letter-spacing: .04em; backdrop-filter: blur(8px); }
+    @media (max-width: 640px) { #apex-performance { bottom: 7px; right: 7px; font-size: 9px; } }
+
     .thin-scroll::-webkit-scrollbar { width: 4px; }
     .thin-scroll::-webkit-scrollbar-thumb { background: rgba(251, 191, 36, 0.35); border-radius: 99px; }
 
@@ -172,6 +175,7 @@
   <div id="hit-flash"></div>
   <div id="split-divider"></div>
   <div id="popup-layer"></div>
+  <div id="apex-performance" aria-live="off">APEX · STARTING</div>
 
   <!-- ==================== FRONT SCREEN (CONTROLS-FIRST, WARM SUNSET) ==================== -->
   <div id="start-screen" class="fixed inset-0 z-30 flex flex-col justify-between p-3 sm:p-5 pointer-events-none">
@@ -911,6 +915,9 @@ import * as THREE from 'three';
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.85, roughness: 0.25 });
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b3b1e, roughness: 0.92 });
   const frondMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.72 });
+  // Preserve fine surface detail at oblique camera angles without forcing full-resolution rendering.
+  const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+  [concMat, asphMat, woodMat, brickMat].forEach(m => { if (m.map) { m.map.anisotropy = Math.min(8, maxAnisotropy); m.map.generateMipmaps = true; m.map.minFilter = THREE.LinearMipmapLinearFilter; m.needsUpdate = true; } });
 
   function addPalmTree(x, z) {
     addCylinderProp({ x, y: 0, z, radius: 0.34, height: 8.0, mat: trunkMat, materialName: 'Palm Trunk' });
@@ -1141,7 +1148,7 @@ import * as THREE from 'three';
       bailTimer: 0,
       // Detached rigid-body board on bail
       boardDetached: false, bx: 0, by: 0, bz: 0, bvx: 0, bvy: 0, bvz: 0, brx: 0, brz: 0,
-      combo: 0, mult: 1, tricks: [], score: 0
+      combo: 0, mult: 1, tricks: [], score: 0, bestCombo: 0
     };
   }
 
@@ -1398,6 +1405,7 @@ import * as THREE from 'three';
           AudioEngine.land(Math.min(1, Math.abs(r.vy) / 14));
           if (r.flipX > 0.65 || r.backflip > 0.65) { triggerBail(r, rig, 0, 1); return; }
           if (r.combo > 0) {
+            r.bestCombo = Math.max(r.bestCombo, r.combo * r.mult);
             const pts = Math.round(r.combo * r.mult); r.score += pts;
             if (r.mult >= 2) AudioEngine.combo();
             showPop(`+${pts.toLocaleString()}`, '#6ee7b7');
@@ -1457,11 +1465,12 @@ import * as THREE from 'three';
   let debugOn = false;
   let audioOn = savedProfile.audio !== false;
   let bestRaceTime = Number.isFinite(savedProfile.bestRaceTime) && savedProfile.bestRaceTime > 0 ? savedProfile.bestRaceTime : null;
+  const career = { races: Number.isFinite(savedProfile.career?.races) ? Math.max(0, savedProfile.career.races) : 0, distance: Number.isFinite(savedProfile.career?.distance) ? Math.max(0, savedProfile.career.distance) : 0, score: Number.isFinite(savedProfile.career?.score) ? Math.max(0, savedProfile.career.score) : 0, bestCombo: Number.isFinite(savedProfile.career?.bestCombo) ? Math.max(0, savedProfile.career.bestCombo) : 0 };
   function saveProfile() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         coat: selectedCoat, deck: selectedDeck, difficulty: aiDiff,
-        realism: realismLevel, camera: camPreset, audio: audioOn, bestRaceTime
+        realism: realismLevel, camera: camPreset, audio: audioOn, bestRaceTime, career
       }));
     } catch (_) { /* Storage may be disabled or full; gameplay must continue. */ }
   }
@@ -1629,13 +1638,14 @@ import * as THREE from 'three';
   }
   function showFinish() {
     appMode = 'finish'; AudioEngine.fanfare();
+    career.races += 1; career.distance += CONFIG.RACE_LENGTH; career.score += p1.score; career.bestCombo = Math.max(career.bestCombo, p1.bestCombo); saveProfile();
     if (raceTime > 0 && (!bestRaceTime || raceTime < bestRaceTime)) { bestRaceTime = raceTime; saveProfile(); }
     const list = [{ name: 'YOU', dist: -p1.z, me: true }, ...bots.map(b => ({ name: b.name, dist: -b.z, me: false }))].sort((a, b) => b.dist - a.dist);
     const st = document.getElementById('modal-standings');
     st.innerHTML = list.map((r, i) => `<div class="flex justify-between px-3 py-2 rounded-lg text-xs font-bold ${r.me ? 'bg-amber-400/25 border border-amber-400' : 'bg-white/5'}"><span>#${i + 1} · ${r.name}</span><span>${Math.min(CONFIG.RACE_LENGTH, Math.round(r.dist))}m</span></div>`).join('');
     st.classList.remove('hidden');
     const recordLabel = bestRaceTime ? ` · PERSONAL BEST ${bestRaceTime.toFixed(1)}s` : '';
-    document.getElementById('modal-kicker').textContent = `RACE COMPLETE · ${raceTime.toFixed(1)}s${recordLabel}`;
+    document.getElementById('modal-kicker').textContent = `RACE COMPLETE · ${raceTime.toFixed(1)}s${recordLabel} · CAREER ${career.races} RACES / ${career.score.toLocaleString()} PTS`;
     document.getElementById('modal-title').textContent = list[0].me ? '1ST PLACE!' : 'FINISH!';
     document.getElementById('btn-modal-primary').textContent = 'REMATCH';
     document.getElementById('modal-overlay').classList.remove('hidden');
@@ -1732,29 +1742,34 @@ import * as THREE from 'three';
   });
 
   // ==================== CAMERA COLLISION SWEEP ====================
-  function positionCam(cam, r, aspect) {
+  const cameraTarget = new THREE.Vector3();
+  const cameraLookTarget = new THREE.Vector3();
+  function positionCam(cam, r, aspect, dt = 1 / 60) {
     cam.aspect = aspect;
     const fx = -Math.sin(r.yaw), fz = -Math.cos(r.yaw);
     const sp = Math.hypot(r.vx, r.vz);
     if (camPreset === 'vx1000') {
-      cam.fov = 94; cam.position.set(r.x - fx * 3.8, r.y + 1.15, r.z - fz * 3.8);
+      cam.fov = 94; cameraTarget.set(r.x - fx * 3.8, r.y + 1.15, r.z - fz * 3.8);
     } else if (camPreset === 'low') {
-      cam.fov = 72; cam.position.set(r.x - fx * 3.9 + fz * 1.1, r.y + 0.72, r.z - fz * 3.9 - fx * 1.1);
+      cam.fov = 72; cameraTarget.set(r.x - fx * 3.9 + fz * 1.1, r.y + 0.72, r.z - fz * 3.9 - fx * 1.1);
     } else if (camPreset === 'wide') {
-      cam.fov = 58; cam.position.set(r.x - fx * 12, r.y + 6.5, r.z - fz * 12);
+      cam.fov = 58; cameraTarget.set(r.x - fx * 12, r.y + 6.5, r.z - fz * 12);
     } else {
       cam.fov = 62 + Math.min(12, sp * 0.36);
-      cam.position.set(r.x - fx * 6.8, r.y + 2.95, r.z - fz * 6.8);
+      cameraTarget.set(r.x - fx * 6.8, r.y + 2.95, r.z - fz * 6.8);
     }
     // Keep camera strictly inside perimeter & out of solid boxes
     for (const b of Registry.boxes) {
       if (cam.position.x > b.minX - 0.3 && cam.position.x < b.maxX + 0.3 &&
           cam.position.y > b.minY && cam.position.y < b.maxY + 0.3 &&
           cam.position.z > b.minZ - 0.3 && cam.position.z < b.maxZ + 0.3) {
-        cam.position.lerp(new THREE.Vector3(r.x, r.y + 2.2, r.z), 0.55);
+        cameraTarget.lerp(new THREE.Vector3(r.x, r.y + 2.2, r.z), 0.55);
       }
     }
-    cam.lookAt(r.x + fx * 4.5, r.y + 1.05, r.z + fz * 4.5);
+    const damping = 1 - Math.exp(-Math.max(0, dt) * 9.5);
+    cam.position.lerp(cameraTarget, damping);
+    cameraLookTarget.set(r.x + fx * 4.5, r.y + 1.05, r.z + fz * 4.5);
+    cam.lookAt(cameraLookTarget);
     cam.updateProjectionMatrix();
   }
 
@@ -1762,12 +1777,15 @@ import * as THREE from 'three';
   buildWorld('plaza');
   setRealism(realismLevel);
   let last = performance.now();
+  let perfUiTimer = 0;
 
   function loop(now) {
     requestAnimationFrame(loop);
     const frameDt = Math.min(CONFIG.MAX_FRAME_DT, (now - last) / 1000);
     last = now;
     APEX_PERF.update(frameDt);
+    perfUiTimer += frameDt;
+    if (perfUiTimer >= 0.5) { document.getElementById('apex-performance').textContent = `APEX · ${Math.round(APEX_PERF.fps)} FPS · ${Math.round(APEX_PERF.scale * 100)}% RES`; perfUiTimer = 0; }
     const t = now * 0.001;
 
     if (appMode === 'start') {
@@ -1888,12 +1906,12 @@ import * as THREE from 'three';
     if (selectedMode === 'split' && appMode === 'playing') {
       const w = window.innerWidth, h = window.innerHeight, hw = Math.floor(w / 2);
       renderer.setScissorTest(true);
-      positionCam(camP1, p1, hw / h); renderer.setViewport(0, 0, hw, h); renderer.setScissor(0, 0, hw, h); renderer.render(scene, camP1);
-      positionCam(camP2, p2, hw / h); renderer.setViewport(hw, 0, w - hw, h); renderer.setScissor(hw, 0, w - hw, h); renderer.render(scene, camP2);
+      positionCam(camP1, p1, hw / h, frameDt); renderer.setViewport(0, 0, hw, h); renderer.setScissor(0, 0, hw, h); renderer.render(scene, camP1);
+      positionCam(camP2, p2, hw / h, frameDt); renderer.setViewport(hw, 0, w - hw, h); renderer.setScissor(hw, 0, w - hw, h); renderer.render(scene, camP2);
       renderer.setScissorTest(false);
     } else {
       renderer.setScissorTest(false);
-      positionCam(camP1, p1, window.innerWidth / window.innerHeight);
+      positionCam(camP1, p1, window.innerWidth / window.innerHeight, frameDt);
       renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
       renderer.render(scene, camP1);
     }
