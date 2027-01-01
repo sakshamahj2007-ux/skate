@@ -1,6 +1,23 @@
 # SKATE CATS: APEX
 
-A browser-based 3D skateboarding game built with Three.js. The current playable build is a single-page application in `index.html`.
+A browser-based 3D skateboarding game built with Three.js. The project keeps a simple static entry point while separating markup, styling and gameplay code by language.
+
+## Project structure
+
+```text
+.
+├── index.html                 # HTML entry point and interface markup
+├── styles.css                 # All custom CSS styling and responsive rules
+├── src/
+│   └── game.js                # Three.js scene, physics, controls and game systems
+├── scripts/
+│   └── check-inline-js.mjs    # JavaScript syntax validation helper
+└── .github/
+    └── workflows/
+        └── validate.yml       # Automated syntax validation on pushes and PRs
+```
+
+The HTML loads `styles.css` and `src/game.js`. Three.js is imported as an ES module through the import map in `index.html`.
 
 ## Run
 
