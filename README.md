@@ -1,0 +1,61 @@
+# SKATE CATS: APEX
+
+A browser-based 3D skateboarding game built with Three.js. The current playable build is a single-page application in `index.html`.
+
+## Run
+
+Open `index.html` through a local static web server (recommended) or GitHub Pages. The game imports Three.js from jsDelivr and uses Google Fonts, so the first load requires an internet connection.
+
+For a quick local server with Python:
+
+```bash
+python -m http.server 8000
+```
+
+Then visit http://localhost:8000.
+
+## Modes
+
+- **Bot Race** — race three AI riders through a 1,020 m obstacle course.
+- **Sunset Plaza** — free skate in the enclosed skatepark.
+- **2P Split-Screen** — local two-player skate session.
+
+## Controls
+
+| Action | Player 1 | Player 2 |
+|---|---|---|
+| Move / carve | W A S D | Arrow keys |
+| Ollie | Space | Enter / Numpad 0 |
+| Kickflip | Q | J |
+| 360 Shuvit | E | K |
+| Backflip grab | F | L |
+| Manual / nose manual | Z / X | — |
+| Pump / crouch | Shift | Right Shift |
+| Camera | C | — |
+| Photo mode | P | — |
+| Hitbox debug | H | — |
+| Reset rider | R | — |
+| Pause | Esc | — |
+
+Touch controls are available on touch-first devices.
+
+## Systems
+
+- Fixed-step 120 Hz rider simulation with buffered ollies and collision registries.
+- Skatepark geometry, ramps, quarter-pipes, rails, ledges and obstacles.
+- Trick chains, balance/grind state, race sectors, AI opponents and split-screen.
+- Procedural surface/deck textures, fur-shell cat rigs, shadows, sunset sky and audio synthesis.
+- Persistent local profile for rider appearance, deck, difficulty, realism, camera, audio and best race time.
+- Adaptive render resolution, focus-loss input clearing and WebGL context recovery.
+
+## Performance notes
+
+The renderer caps device pixel ratio and dynamically adjusts render resolution when sustained frame rate is low or high. For consistent testing, compare the same browser, window size and graphics settings. The realism slider remains available for manual quality control.
+
+## Development branch
+
+The APEX upgrade work is being developed on `upgrade/apex-realistic-2.0`. The `main` branch is intentionally left untouched until the upgrade is tested and reviewed.
+
+## Current verification status
+
+The changes in this branch have been committed to GitHub, but a full browser-based gameplay pass across desktop, mobile and split-screen hardware is still required before calling the build release-ready.
