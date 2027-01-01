@@ -1405,17 +1405,32 @@ import * as THREE from 'three';
   // Declare state before creating rigs so createCatRig() can read selectedDeck and realismLevel
   let appMode = 'start'; // start | playing | paused | finish | photo
   let selectedMode = 'race';
-  let selectedCoat = 'tabby';
-  let selectedDeck = 'claw';
-  let aiDiff = 'pro';
-  let realismLevel = 5;
-  let camPreset = 'chase';
+  const SAVE_KEY = 'skate-cats-apex-profile-v2';
+  const savedProfile = (() => {
+    try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  })();
+  const validChoice = (value, choices, fallback) => choices.includes(value) ? value : fallback;
+  let selectedCoat = validChoice(savedProfile.coat, CONFIG.COATS.map(c => c.id), 'tabby');
+  let selectedDeck = validChoice(savedProfile.deck, ['claw', 'koi', 'void'], 'claw');
+  let aiDiff = validChoice(savedProfile.difficulty, ['chill', 'pro', 'apex'], 'pro');
+  let realismLevel = Number.isInteger(savedProfile.realism) ? Math.max(0, Math.min(6, savedProfile.realism)) : 5;
+  let camPreset = validChoice(savedProfile.camera, ['chase', 'low', 'vx1000', 'wide'], 'chase');
   let debugOn = false;
-  let audioOn = true;
+  let audioOn = savedProfile.audio !== false;
+  let bestRaceTime = Number.isFinite(savedProfile.bestRaceTime) && savedProfile.bestRaceTime > 0 ? savedProfile.bestRaceTime : null;
+  function saveProfile() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        coat: selectedCoat, deck: selectedDeck, difficulty: aiDiff,
+        realism: realismLevel, camera: camPreset, audio: audioOn, bestRaceTime
+      }));
+    } catch (_) { /* Storage may be disabled or full; gameplay must continue. */ }
+  }
   let raceTime = 0, physAcc = 0, lastSubsteps = 0;
   let photoYaw = 0.6, photoPitch = 0.25, photoDist = 6.2, dragging = false, lastMX = 0, lastMY = 0;
 
-  const heroP1 = createCatRig('tabby'); scene.add(heroP1.root);
+  const heroP1 = createCatRig(selectedCoat); scene.add(heroP1.root);
   const heroP2 = createCatRig('tuxedo'); heroP2.root.visible = false; scene.add(heroP2.root);
   let p1 = makeRider(0, 0), p2 = makeRider(2.5, 0);
   const bots = [];
@@ -1490,7 +1505,8 @@ import * as THREE from 'three';
 
   // ==================== UI & REALISM ====================
   function setRealism(lvl) {
-    realismLevel = lvl;
+    realismLevel = Math.max(0, Math.min(6, Number(lvl) || 0));
+    saveProfile();
     document.getElementById('realism-label').textContent = CONFIG.REALISM_NAMES[lvl];
     renderer.shadowMap.enabled = lvl >= 1; sunLight.castShadow = lvl >= 1;
     skyDome.visible = lvl >= 2; scene.fog.density = lvl >= 2 ? 0.0045 : 0;
@@ -1510,6 +1526,7 @@ import * as THREE from 'three';
     document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === camPreset));
     document.getElementById('hud-cam-name').textContent = camPreset.toUpperCase();
     document.getElementById('vx-overlay').classList.toggle('active', camPreset === 'vx1000' && appMode === 'playing');
+    saveProfile();
   }
   function togglePhoto() {
     if (appMode === 'playing') {
@@ -1574,11 +1591,13 @@ import * as THREE from 'three';
   }
   function showFinish() {
     appMode = 'finish'; AudioEngine.fanfare();
+    if (raceTime > 0 && (!bestRaceTime || raceTime < bestRaceTime)) { bestRaceTime = raceTime; saveProfile(); }
     const list = [{ name: 'YOU', dist: -p1.z, me: true }, ...bots.map(b => ({ name: b.name, dist: -b.z, me: false }))].sort((a, b) => b.dist - a.dist);
     const st = document.getElementById('modal-standings');
     st.innerHTML = list.map((r, i) => `<div class="flex justify-between px-3 py-2 rounded-lg text-xs font-bold ${r.me ? 'bg-amber-400/25 border border-amber-400' : 'bg-white/5'}"><span>#${i + 1} · ${r.name}</span><span>${Math.min(CONFIG.RACE_LENGTH, Math.round(r.dist))}m</span></div>`).join('');
     st.classList.remove('hidden');
-    document.getElementById('modal-kicker').textContent = `RACE COMPLETE · ${raceTime.toFixed(1)}s`;
+    const recordLabel = bestRaceTime ? ` · PERSONAL BEST ${bestRaceTime.toFixed(1)}s` : '';
+    document.getElementById('modal-kicker').textContent = `RACE COMPLETE · ${raceTime.toFixed(1)}s${recordLabel}`;
     document.getElementById('modal-title').textContent = list[0].me ? '1ST PLACE!' : 'FINISH!';
     document.getElementById('btn-modal-primary').textContent = 'REMATCH';
     document.getElementById('modal-overlay').classList.remove('hidden');
@@ -1592,7 +1611,7 @@ import * as THREE from 'three';
     b.className = `pill rounded-lg px-2 py-1.5 text-[11px] font-bold flex items-center gap-2 ${c.id === selectedCoat ? 'active' : ''}`;
     b.innerHTML = `<span class="w-3 h-3 rounded-full shrink-0" style="background:${c.swatch}"></span>${c.name}`;
     b.addEventListener('click', () => {
-      selectedCoat = c.id; heroP1.setCoat(c.id);
+      selectedCoat = c.id; heroP1.setCoat(c.id); saveProfile();
       cg.querySelectorAll('button').forEach(x => x.classList.remove('active')); b.classList.add('active');
     });
     cg.appendChild(b);
@@ -1603,25 +1622,26 @@ import * as THREE from 'three';
     document.getElementById('p2-note').classList.toggle('hidden', selectedMode !== 'split');
   }));
   document.querySelectorAll('.deck-btn').forEach(b => b.addEventListener('click', () => {
-    selectedDeck = b.dataset.deck; heroP1.setDeck(selectedDeck);
+    selectedDeck = b.dataset.deck; heroP1.setDeck(selectedDeck); saveProfile();
     document.querySelectorAll('.deck-btn').forEach(x => x.classList.toggle('active', x === b));
   }));
   document.getElementById('btn-fresh-deck').addEventListener('click', () => { heroP1.setDeck(selectedDeck); showPop('FRESH DECK!', '#fde68a'); });
   document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', () => {
-    aiDiff = b.dataset.diff; document.querySelectorAll('.diff-btn').forEach(x => x.classList.toggle('active', x === b));
+    aiDiff = b.dataset.diff; saveProfile(); document.querySelectorAll('.diff-btn').forEach(x => x.classList.toggle('active', x === b));
   }));
   document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => {
     camPreset = b.dataset.cam;
     document.querySelectorAll('.cam-btn').forEach(x => x.classList.toggle('active', x === b));
     document.getElementById('hud-cam-name').textContent = camPreset.toUpperCase();
     document.getElementById('vx-overlay').classList.toggle('active', camPreset === 'vx1000' && appMode === 'playing');
+    saveProfile();
   }));
   document.getElementById('realism-slider').addEventListener('input', e => setRealism(parseInt(e.target.value, 10)));
   document.getElementById('btn-cust-open').addEventListener('click', () => document.getElementById('cust-drawer').classList.toggle('hidden'));
   document.getElementById('btn-cust-close').addEventListener('click', () => document.getElementById('cust-drawer').classList.add('hidden'));
   document.getElementById('btn-debug-toggle').addEventListener('click', toggleDebug);
   document.getElementById('btn-audio-toggle').addEventListener('click', () => {
-    audioOn = !audioOn; AudioEngine.setEnabled(audioOn);
+    audioOn = !audioOn; AudioEngine.setEnabled(audioOn); saveProfile();
     document.getElementById('audio-ico').textContent = audioOn ? '🔊' : '🔇';
     document.getElementById('audio-txt').textContent = `Audio SFX: ${audioOn ? 'ON' : 'OFF'}`;
   });
@@ -1642,9 +1662,35 @@ import * as THREE from 'three';
   hold('tc-q', v => { if (v) doTrick(p1, 'q'); }); hold('tc-e', v => { if (v) doTrick(p1, 'e'); });
   hold('tc-ollie', v => { if (v) p1.jumpBuffer = CONFIG.JUMP_BUFFER; });
 
+  // Restore the selected settings in the controls on every visit.
+  cg.querySelectorAll('button').forEach((b, i) => b.classList.toggle('active', CONFIG.COATS[i].id === selectedCoat));
+  document.querySelectorAll('.deck-btn').forEach(b => b.classList.toggle('active', b.dataset.deck === selectedDeck));
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === aiDiff));
+  document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === camPreset));
+  document.getElementById('hud-cam-name').textContent = camPreset.toUpperCase();
+  document.getElementById('realism-slider').value = String(realismLevel);
+  document.getElementById('audio-ico').textContent = audioOn ? '🔊' : '🔇';
+  document.getElementById('audio-txt').textContent = `Audio SFX: ${audioOn ? 'ON' : 'OFF'}`;
+  AudioEngine.setEnabled(audioOn);
+
   window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
-    camP1.aspect = window.innerWidth / window.innerHeight; camP1.updateProjectionMatrix();
+    const aspect = window.innerWidth / window.innerHeight;
+    camP1.aspect = aspect; camP1.updateProjectionMatrix();
+    camP2.aspect = aspect; camP2.updateProjectionMatrix();
+  });
+
+  // Clear held controls when focus is lost; pause if the tab is backgrounded.
+  const clearHeldInputs = () => {
+    Object.keys(keys).forEach(code => { keys[code] = false; });
+    touch.l = false; touch.r = false;
+  };
+  window.addEventListener('blur', clearHeldInputs);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearHeldInputs();
+      if (appMode === 'playing') togglePause();
+    }
   });
 
   // ==================== CAMERA COLLISION SWEEP ====================
@@ -1676,7 +1722,7 @@ import * as THREE from 'three';
 
   // ==================== MAIN LOOP ====================
   buildWorld('plaza');
-  setRealism(5);
+  setRealism(realismLevel);
   let last = performance.now();
 
   function loop(now) {
