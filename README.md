@@ -35,6 +35,7 @@ Then visit http://localhost:8000.
 
 - **Bot Race** — race three AI riders through a 1,020 m obstacle course.
 - **Sunset Plaza** — free skate in the enclosed skatepark.
+- **Apex Bowl Park** — a second free-skate venue with a deep transition bowl, quarter-pipes, banks, stairs, hubbas and grind rails.
 - **2P Split-Screen** — local two-player skate session.
 
 ## Controls
@@ -46,6 +47,7 @@ Then visit http://localhost:8000.
 | Kickflip | Q | J |
 | 360 Shuvit | E | K |
 | Backflip grab | F | L |
+| Hardflip | G | U |
 | Manual / nose manual | Z / X | — |
 | Pump / crouch | Shift | Right Shift |
 | Camera | C | — |
@@ -60,10 +62,16 @@ Touch controls are available on touch-first devices.
 
 - Fixed-step 120 Hz rider simulation with buffered ollies and collision registries.
 - Skatepark geometry, ramps, quarter-pipes, rails, ledges and obstacles.
-- Trick chains, balance/grind state, race sectors, AI opponents and split-screen.
+- Trick chains (kickflip, 360 shuvit, backflip grab and hardflip), balance/grind state, race sectors, lane-aware AI opponents and split-screen.
 - Procedural surface/deck textures, fur-shell cat rigs, shadows, sunset sky and audio synthesis.
 - Persistent local profile for rider appearance, deck, difficulty, realism, camera, audio and best race time.
 - Adaptive render resolution, focus-loss input clearing and WebGL context recovery.
+
+## Upgrade notes
+
+- Apex Bowl Park adds a second skateable layout with transition and street obstacles.
+- Race opponents now steer between lanes instead of following fixed straight-line paths.
+- Hardflip is available in the air with G (Player 1) or U (Player 2).
 
 ## Performance notes
 
