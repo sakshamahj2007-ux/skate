@@ -559,6 +559,31 @@ import * as THREE from 'three';
 
       // Wet Puddles
       addPuddle(-10, -2, 3.2); addPuddle(11, -22, 3.5); addPuddle(0, 6, 2.8);
+    } else if (mode === 'bowl') {
+      // Apex Bowl Park: enclosed multi-line concrete park for free skating.
+      const S = 38;
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(S * 2, S * 2), concMat);
+      ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; worldGroup.add(ground);
+      addSolidBox({ x: 0, z: -S, w: S * 2, h: 2.4, d: 1.8, mat: concMat, materialName: 'Bowl Boundary' });
+      addSolidBox({ x: 0, z: S, w: S * 2, h: 2.4, d: 1.8, mat: concMat, materialName: 'Bowl Boundary' });
+      addSolidBox({ x: -S, z: 0, w: 1.8, h: 2.4, d: S * 2, mat: concMat, materialName: 'Bowl Boundary' });
+      addSolidBox({ x: S, z: 0, w: 1.8, h: 2.4, d: S * 2, mat: concMat, materialName: 'Bowl Boundary' });
+      // Deep central bowl and opposing transition walls.
+      addQuarterPipe({ x: 0, z: -25, w: 25, height: 4.8, radius: 8.5, dir: '-z', mat: woodMat });
+      addQuarterPipe({ x: 0, z: 25, w: 25, height: 4.8, radius: 8.5, dir: '+z', mat: woodMat });
+      addQuarterPipe({ x: -25, z: 0, w: 25, height: 4.2, radius: 8, dir: '-z', mat: woodMat });
+      addQuarterPipe({ x: 25, z: 0, w: 25, height: 4.2, radius: 8, dir: '+z', mat: woodMat });
+      // Street section: hubbas, stair set, rails, banks and a raised manual pad.
+      addSolidBox({ x: -17, z: 12, w: 3, h: 0.8, d: 12, mat: brickMat, materialName: 'Bowl Hubba', grindableTop: true });
+      addSolidBox({ x: 17, z: 12, w: 3, h: 1.35, d: 12, mat: brickMat, materialName: 'High Hubba', grindableTop: true });
+      addStairSet({ x: 0, z: 14, w: 7, d: 8, steps: 7, yTop: 1.8, dir: '-z', mat: concMat });
+      addRail({ ax: -4.2, ay: 1.0, az: 18, bx: -4.2, by: 1.0, bz: 8, color: 0xfbbf24 });
+      addRail({ ax: 4.2, ay: 1.0, az: 18, bx: 4.2, by: 1.0, bz: 8, color: 0xfb7185 });
+      addRampWedge({ x: -22, z: -7, w: 8, d: 12, yTop: 2.2, dir: '-z', mat: woodMat });
+      addRampWedge({ x: 22, z: -7, w: 8, d: 12, yTop: 2.2, dir: '-z', mat: woodMat });
+      addSolidBox({ x: 0, z: -5, w: 7, h: 0.65, d: 9, mat: concMat, materialName: 'Manual Pad', grindableTop: true });
+      addPalmTree(-31, -30); addPalmTree(31, -30); addPalmTree(-31, 30); addPalmTree(31, 30);
+      addPuddle(-12, -2, 2.8); addPuddle(13, 24, 3.0);
     } else {
       // 1,020m 6-Sector Bot Race Corridor
       const len = CONFIG.RACE_LENGTH + 80;
@@ -1080,6 +1105,11 @@ import * as THREE from 'three';
     if (k === 'q' && r.flipX <= 0.1) { r.flipX = Math.PI * 2; r.combo += 280; r.mult += 0.5; r.tricks.push('Kickflip'); showPop('KICKFLIP!', '#fbbf24'); AudioEngine.flip(); }
     if (k === 'e' && r.shuvY <= 0.1) { r.shuvY = Math.PI * 2; r.combo += 420; r.mult += 0.75; r.tricks.push('360 Shuvit'); showPop('360 SHUVIT!', '#fb923c'); AudioEngine.flip(); }
     if (k === 'f' && r.backflip <= 0.1) { r.backflip = Math.PI * 2; r.combo += 750; r.mult += 1.0; r.tricks.push('Backflip Grab'); showPop('BACKFLIP GRAB!', '#fb7185'); AudioEngine.combo(); }
+    if (k === 'g' && r.flipX <= 0.1 && r.shuvY <= 0.1) {
+      r.flipX = Math.PI * 2; r.shuvY = Math.PI * 2;
+      r.combo += 620; r.mult += 0.85; r.tricks.push('Hardflip');
+      showPop('HARDFLIP!', '#a78bfa'); AudioEngine.combo();
+    }
   }
 
   window.addEventListener('keydown', e => {
@@ -1091,11 +1121,13 @@ import * as THREE from 'three';
       if (e.code === 'KeyQ') doTrick(p1, 'q');
       if (e.code === 'KeyE') doTrick(p1, 'e');
       if (e.code === 'KeyF') doTrick(p1, 'f');
+      if (e.code === 'KeyG') doTrick(p1, 'g');
       if (selectedMode === 'split') {
         if (e.code === 'Enter' || e.code === 'Numpad0') p2.jumpBuffer = CONFIG.JUMP_BUFFER;
         if (e.code === 'KeyJ') doTrick(p2, 'q');
         if (e.code === 'KeyK') doTrick(p2, 'e');
         if (e.code === 'KeyL') doTrick(p2, 'f');
+        if (e.code === 'KeyU') doTrick(p2, 'g');
       }
       if (e.code === 'KeyC') cycleCam();
       if (e.code === 'KeyP') togglePhoto();
@@ -1428,8 +1460,15 @@ import * as THREE from 'three';
         raceTime += frameDt;
         const dm = aiDiff === 'chill' ? 0.78 : aiDiff === 'apex' ? 1.14 : 0.96;
         bots.forEach(b => {
-          b.z -= b.speed * dm * frameDt;
+          // Lane-aware bot steering: opponents weave toward open space and avoid the walls.
+          const desiredLane = Math.sin(t * (0.72 + b.speed * 0.008) + b.x * 0.31) * 7.2;
+          const laneError = desiredLane - b.x;
+          b.vx = THREE.MathUtils.damp(b.vx || 0, laneError * 1.35, 2.4, frameDt);
+          b.x = THREE.MathUtils.clamp(b.x + b.vx * frameDt, -10.4, 10.4);
+          const pace = b.speed * dm * (1 + Math.min(0.08, Math.abs(laneError) * 0.004));
+          b.z -= pace * frameDt;
           b.rig.root.position.set(b.x, 0, b.z);
+          b.rig.root.rotation.y = Math.atan2(-b.vx, -pace) * 0.22;
           b.rig.tail.rotation.z = Math.sin(t * 7 + b.x) * 0.35;
           const dx = p1.x - b.x, dz = p1.z - b.z, d = Math.hypot(dx, dz), minD = CONFIG.CAP_RADIUS * 2.1;
           if (d < minD && d > 0.001 && p1.y < 1.3) {
