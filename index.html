@@ -645,6 +645,44 @@ import * as THREE from 'three';
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+  // Adaptive rendering: protect frame pacing on laptops and integrated GPUs.
+  const APEX_PERF = (() => {
+    const maxDpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    let scale = maxDpr >= 1.5 ? 1 : 0.88;
+    let sampleTime = 0, sampleFrames = 0, cooldown = 0;
+    let fps = 60;
+    function apply() {
+      const dpr = Math.max(0.65, Math.min(maxDpr, maxDpr * scale));
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    }
+    function update(dt) {
+      sampleTime += dt; sampleFrames++; cooldown = Math.max(0, cooldown - dt);
+      if (sampleTime < 2) return;
+      fps = sampleFrames / sampleTime;
+      if (cooldown === 0) {
+        let next = scale;
+        if (fps < 43 && scale > 0.68) next = Math.max(0.68, scale - 0.08);
+        else if (fps > 57 && scale < 1) next = Math.min(1, scale + 0.04);
+        if (next !== scale) { scale = next; apply(); cooldown = 5; }
+      }
+      sampleTime = 0; sampleFrames = 0;
+    }
+    apply();
+    return { update, get fps() { return fps; }, get scale() { return scale; } };
+  })();
+
+  // Recover gracefully from browser/GPU context loss instead of leaving a frozen canvas.
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    if (appMode === 'playing') togglePause();
+    showPop('GRAPHICS PAUSED · RESTORE THE TAB', '#fbbf24');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    showPop('GRAPHICS RESTORED', '#86efac');
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x8c402e, 0.0045);
 
@@ -1657,7 +1695,7 @@ import * as THREE from 'three';
   document.getElementById('btn-modal-primary').addEventListener('click', () => appMode === 'finish' ? startGame() : togglePause());
   document.getElementById('btn-modal-menu').addEventListener('click', returnMenu);
 
-  const hold = (id, fn) => { const el = document.getElementById(id); if (!el) return; el.addEventListener('touchstart', e => { e.preventDefault(); fn(true); }); el.addEventListener('touchend', e => { e.preventDefault(); fn(false); }); };
+  const hold = (id, fn) => { const el = document.getElementById(id); if (!el) return; el.addEventListener('touchstart', e => { e.preventDefault(); fn(true); }, { passive: false }); const release = e => { e.preventDefault(); fn(false); }; el.addEventListener('touchend', release, { passive: false }); el.addEventListener('touchcancel', release, { passive: false }); el.addEventListener('contextmenu', e => e.preventDefault()); };
   hold('tc-l', v => touch.l = v); hold('tc-r', v => touch.r = v);
   hold('tc-q', v => { if (v) doTrick(p1, 'q'); }); hold('tc-e', v => { if (v) doTrick(p1, 'e'); });
   hold('tc-ollie', v => { if (v) p1.jumpBuffer = CONFIG.JUMP_BUFFER; });
@@ -1729,6 +1767,7 @@ import * as THREE from 'three';
     requestAnimationFrame(loop);
     const frameDt = Math.min(CONFIG.MAX_FRAME_DT, (now - last) / 1000);
     last = now;
+    APEX_PERF.update(frameDt);
     const t = now * 0.001;
 
     if (appMode === 'start') {
