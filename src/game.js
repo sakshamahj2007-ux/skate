@@ -808,9 +808,12 @@ import * as THREE from 'three';
         const dist = q.dir === '-z' ? (q.maxZ - z) : (z - q.minZ);
         const u = Math.max(0, Math.min(1, dist / q.radius));
         const qy = q.yBase + q.height * (1 - Math.sqrt(Math.max(0, 1 - u * u)));
-        if (qy <= y + 0.55 && qy >= bestY) {
+        // Give a grounded rider enough capture margin to climb the curve
+        // continuously instead of losing support between physics substeps.
+        if (qy <= y + 1.35 && qy >= bestY) {
           bestY = qy; surf = 'QuarterPipe';
-          const slope = u / Math.max(0.15, Math.sqrt(Math.max(0.01, 1 - u * u)));
+          // Surface normal from the actual circular-arc derivative.
+          const slope = (q.height / q.radius) * u / Math.max(0.12, Math.sqrt(Math.max(0.01, 1 - u * u)));
           nx = 0; ny = 1; nz = q.dir === '-z' ? slope : -slope;
           const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
         }
@@ -826,6 +829,19 @@ import * as THREE from 'three';
 
     // Boxes (walls, ledges, planters, barriers, qp backs)
     for (const b of Registry.boxes) {
+      // The quarter-pipe's rear support wall must not behave like a solid
+      // vertical obstacle from the riding side. The curved mesh is the
+      // collision surface there; keep the wall active behind the transition.
+      if (b.material === 'QP Back') {
+        const ridingFace = Registry.qps.some(q =>
+          r.x >= q.minX - rad && r.x <= q.maxX + rad &&
+          (q.dir === '-z'
+            ? r.z >= q.maxZ - q.radius - rad && r.z <= q.maxZ + rad
+            : r.z >= q.minZ - rad && r.z <= q.minZ + q.radius + rad) &&
+          r.y < q.yBase + q.height + CONFIG.CAP_HEIGHT
+        );
+        if (ridingFace) continue;
+      }
       if (r.y >= b.maxY - 0.14 || r.y + CONFIG.CAP_HEIGHT <= b.minY) continue;
       const cx = Math.max(b.minX, Math.min(r.x, b.maxX));
       const cz = Math.max(b.minZ, Math.min(r.z, b.maxZ));
@@ -1029,7 +1045,7 @@ import * as THREE from 'three';
       // stayed at floor height as the ramp rose, hitting the transition/lip.
       const surfaceRise = sup.y - r.y;
       const ridingCurvedSurface = r.onGround && sup.surf === 'QuarterPipe' &&
-        surfaceRise >= -0.18 && surfaceRise <= 0.72;
+        surfaceRise >= -0.35 && surfaceRise <= 1.35;
       if (ridingCurvedSurface) {
         const previousY = r.y;
         r.y = sup.y;
@@ -1057,11 +1073,18 @@ import * as THREE from 'three';
           }
           r.flipX = r.shuvY = r.backflip = 0;
         }
-        r.y = sup.y; r.vy = 0; r.onGround = true; r.surfaceName = sup.surf;
-        // Downhill slope gravity push
-        if (sup.ny < 0.999) {
-          r.vx += sup.nx * CONFIG.GRAVITY * 0.45 * dt;
-          r.vz += sup.nz * CONFIG.GRAVITY * 0.45 * dt;
+        r.y = sup.y;
+        // Keep the vertical component of ramp-tangent velocity while attached.
+        // Zeroing it here erased the launch velocity every grounded substep.
+        if (!(sup.surf === 'QuarterPipe' && ridingCurvedSurface)) r.vy = 0;
+        r.onGround = true; r.surfaceName = sup.surf;
+        // Gravity acts along the surface tangent, not into its normal.
+        if (sup.ny < 0.999 && !(sup.surf === 'QuarterPipe' && ridingCurvedSurface)) {
+          const tangentZ = -Math.sign(sup.nz || 1) * sup.ny;
+          const tangentY = Math.abs(sup.nz);
+          const tangentLen = Math.hypot(tangentZ, tangentY) || 1;
+          const gravityAlong = CONFIG.GRAVITY * tangentY / tangentLen * 0.45 * dt;
+          r.vz += tangentZ / tangentLen * gravityAlong;
         }
       } else {
         r.onGround = false; r.surfaceName = 'Air';
