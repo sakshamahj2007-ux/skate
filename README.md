@@ -62,6 +62,8 @@ Touch controls are available on touch-first devices.
 ## Systems
 
 - Fixed-step 120 Hz rider simulation with buffered ollies and collision registries.
+- Curved quarter-pipe contact with analytic surface velocity, natural coping release, ramp-normal ollie impulse and crouch pumping.
+- Swept landing capture, impact compression, slope-projected gravity and full 3D rail-grind projection.
 - Skatepark geometry, ramps, quarter-pipes, rails, ledges and obstacles.
 - Trick chains (kickflip, 360 shuvit, backflip grab and hardflip), balance/grind state, race sectors, lane-aware AI opponents and split-screen.
 - Procedural surface/deck textures, fur-shell cat rigs, shadows, sunset sky and audio synthesis.
@@ -75,6 +77,7 @@ Touch controls are available on touch-first devices.
 - Hardflip is available in the air with G (Player 1) or U (Player 2).
 - Career missions track podiums, race wins, score targets and best-combo targets across the plaza, bowl and rooftop. Rewards and mission completions persist in the player profile.
 - Air steering and surface-dependent rolling grip improve control on ramps and flat concrete.
+- Physics regression checks validate quarter-pipe derivative math, ramp attachment, swept landings, 3D rail contact and impact response.
 
 ## Performance notes
 
