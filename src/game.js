@@ -763,7 +763,7 @@ import * as THREE from 'three';
       coyote: 0, jumpBuffer: 0,
       charging: false, charge: 0,
       grinding: false, rail: null, railT: 0, balance: 0, grindName: '50-50 GRIND',
-      manual: 0, sliding: false,
+      manual: 0, sliding: false, landCompression: 0,
       flipX: 0, shuvY: 0, backflip: 0,
       bailTimer: 0,
       // Detached rigid-body board on bail
@@ -866,8 +866,8 @@ import * as THREE from 'three';
         const vn = r.vx * nx + r.vz * nz;
         if (vn < 0) {
           if (-vn > maxVn) { maxVn = -vn; hitNormal.set(nx, nz); }
-          r.vx -= nx * vn * (1 + 0.15);
-          r.vz -= nz * vn * (1 + 0.15);
+          r.vx -= nx * vn * (1 + CONFIG.WALL_RESTITUTION);
+          r.vz -= nz * vn * (1 + CONFIG.WALL_RESTITUTION);
           r.vx *= 0.92; r.vz *= 0.92;
         }
       }
@@ -885,7 +885,7 @@ import * as THREE from 'three';
         const vn = r.vx * nx + r.vz * nz;
         if (vn < 0) {
           if (-vn > maxVn) { maxVn = -vn; hitNormal.set(nx, nz); }
-          r.vx -= nx * vn * 1.25; r.vz -= nz * vn * 1.25;
+          r.vx -= nx * vn * (1 + CONFIG.WALL_RESTITUTION); r.vz -= nz * vn * (1 + CONFIG.WALL_RESTITUTION);
         }
       }
     }
@@ -942,6 +942,7 @@ import * as THREE from 'three';
       return;
     }
 
+    r.landCompression = Math.max(0, r.landCompression - dt * 3.5);
     const fwdX = -Math.sin(r.yaw), fwdZ = -Math.cos(r.yaw);
     const speed = Math.hypot(r.vx, r.vz);
     const steer = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
@@ -1063,7 +1064,11 @@ import * as THREE from 'three';
       const sweptLanding = !r.onGround && previousY >= sup.y - 0.08 && r.y <= sup.y + 0.32 && r.vy <= 0;
       if ((r.y <= sup.y + 0.32 && r.vy <= 1.8) || quarterPipeRide || sweptLanding) {
         if (!r.onGround) {
-          AudioEngine.land(Math.min(1, Math.abs(r.vy) / 14));
+          const landingSpeed = Math.abs(r.vy);
+          r.landCompression = Math.min(1, landingSpeed / 14);
+          const landingAbsorb = Math.min(0.16, landingSpeed * 0.008);
+          r.vx *= 1 - landingAbsorb; r.vz *= 1 - landingAbsorb;
+          AudioEngine.land(Math.min(1, landingSpeed / 14));
           if (r.flipX > 0.65 || r.backflip > 0.65) { triggerBail(r, rig, 0, 1); return; }
           if (r.combo > 0) {
             r.bestCombo = Math.max(r.bestCombo, r.combo * r.mult);
@@ -1117,7 +1122,7 @@ import * as THREE from 'three';
     if (!r.boardDetached) {
       rig.deckGroup.rotation.set(0, r.shuvY + (r.sliding ? 0.55 : 0), r.flipX);
     }
-    rig.body.position.y = r.charging ? 0.32 - r.charge * 0.2 : (inp.tuck ? 0.2 : 0.32);
+    rig.body.position.y = r.charging ? 0.32 - r.charge * 0.2 : (inp.tuck ? 0.2 : 0.32 - r.landCompression * 0.12);
     rig.body.rotation.x = r.backflip + (inp.tuck ? -0.32 : 0);
     rig.tail.rotation.z = Math.sin(performance.now() * 0.006) * 0.35;
     const sp = Math.hypot(r.vx, r.vz);
