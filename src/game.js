@@ -1109,6 +1109,7 @@ import * as THREE from 'three';
     { id: 'roof_combo', mode: 'rooftop', title: 'Rooftop Flow', detail: 'Land a 1,800-point best combo on Neon Rooftop.', type: 'combo', goal: 1800, reward: 850 }
   ];
   let activeMission = null, missionCompleteThisRun = false;
+  let sessionDistance = 0, sessionRecorded = false;
   function getMissionForMode(mode) {
     return CAREER_MISSIONS.find(m => m.mode === mode && !career.missions.includes(m.id)) || null;
   }
@@ -1269,7 +1270,7 @@ import * as THREE from 'three';
   }
   function startGame() {
     AudioEngine.unlock();
-    appMode = 'playing'; raceTime = 0;
+    appMode = 'playing'; raceTime = 0; sessionDistance = 0; sessionRecorded = false;
     activeMission = getMissionForMode(selectedMode); missionCompleteThisRun = false;
     buildWorld(selectedMode); resetRiders();
     const missionPanel = document.getElementById('hud-mission');
@@ -1309,6 +1310,11 @@ import * as THREE from 'three';
     }
   }
   function returnMenu() {
+    if (!sessionRecorded && selectedMode !== 'race') {
+      career.score += p1.score; career.distance += sessionDistance;
+      career.bestCombo = Math.max(career.bestCombo, p1.bestCombo);
+      sessionRecorded = true; saveProfile(); updateCareerBoard();
+    }
     appMode = 'start'; buildWorld('plaza'); resetRiders(); heroP2.root.visible = false;
     bots.forEach(b => scene.remove(b.rig.root)); bots.length = 0;
     document.getElementById('split-divider').style.display = 'none';
@@ -1322,7 +1328,7 @@ import * as THREE from 'three';
   }
   function showFinish() {
     appMode = 'finish'; AudioEngine.fanfare();
-    career.races += 1; career.distance += CONFIG.RACE_LENGTH; career.score += p1.score; career.bestCombo = Math.max(career.bestCombo, p1.bestCombo); saveProfile();
+    career.races += 1; career.distance += sessionDistance; career.score += p1.score; career.bestCombo = Math.max(career.bestCombo, p1.bestCombo); sessionRecorded = true; saveProfile(); updateCareerBoard();
     if (raceTime > 0 && (!bestRaceTime || raceTime < bestRaceTime)) { bestRaceTime = raceTime; saveProfile(); }
     const list = [{ name: 'YOU', dist: -p1.z, me: true }, ...bots.map(b => ({ name: b.name, dist: -b.z, me: false }))].sort((a, b) => b.dist - a.dist);
     const playerPlace = list.findIndex(r => r.me) + 1;
@@ -1532,6 +1538,7 @@ import * as THREE from 'three';
       sunLight.target.position.set(p1.x, 0, p1.z);
 
       const sp1 = Math.hypot(p1.vx, p1.vz);
+      sessionDistance += sp1 * frameDt;
       AudioEngine.updateLoops(sp1 / 28, p1.onGround, p1.grinding, p1.sliding, p1.balance);
       document.getElementById('speed-lines').style.opacity = sp1 > 22 ? String(Math.min(0.75, (sp1 - 22) / 10)) : '0';
 
