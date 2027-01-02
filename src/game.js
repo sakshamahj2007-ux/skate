@@ -1037,10 +1037,11 @@ import * as THREE from 'three';
         // Project velocity onto the local quarter-pipe tangent.
         const tangentLen = Math.hypot(sup.ny, sup.nz);
         if (tangentLen > 1e-5) {
-          const tx = -sup.nz / tangentLen, ty = sup.ny / tangentLen;
-          const along = r.vz * tx + r.vy * ty;
-          r.vz = along * tx;
-          r.vy = along * ty;
+          const tangentZ = -Math.sign(sup.nz || 1) * sup.ny / tangentLen;
+          const tangentY = Math.abs(sup.nz) / tangentLen;
+          const along = r.vz * tangentZ + r.vy * tangentY;
+          r.vz = along * tangentZ;
+          r.vy = along * tangentY;
         }
       }
       if (r.y <= sup.y + 0.14 && r.vy <= 1.8) {
