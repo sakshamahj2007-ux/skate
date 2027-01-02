@@ -584,6 +584,25 @@ import * as THREE from 'three';
       addSolidBox({ x: 0, z: -5, w: 7, h: 0.65, d: 9, mat: concMat, materialName: 'Manual Pad', grindableTop: true });
       addPalmTree(-31, -30); addPalmTree(31, -30); addPalmTree(-31, 30); addPalmTree(31, 30);
       addPuddle(-12, -2, 2.8); addPuddle(13, 24, 3.0);
+    } else if (mode === 'rooftop') {
+      // Neon Rooftop: linked elevated decks, transfer ramps, street obstacles and rails.
+      const neonA = new THREE.MeshStandardMaterial({ color: 0x312e81, metalness: 0.28, roughness: 0.55, emissive: 0x312e81, emissiveIntensity: 0.18 });
+      const neonB = new THREE.MeshStandardMaterial({ color: 0x0f766e, metalness: 0.22, roughness: 0.52, emissive: 0x0f766e, emissiveIntensity: 0.16 });
+      addSolidBox({ x: 0, y: -1.2, z: 0, w: 76, h: 1.2, d: 76, mat: concMat, materialName: 'Rooftop Base' });
+      addSolidBox({ x: -18, y: 0.8, z: -12, w: 24, h: 1.2, d: 24, mat: neonA, materialName: 'West Rooftop', grindableTop: true });
+      addSolidBox({ x: 17, y: 2.0, z: -16, w: 26, h: 1.2, d: 22, mat: neonB, materialName: 'East Rooftop', grindableTop: true });
+      addSolidBox({ x: 0, y: 1.1, z: 17, w: 30, h: 1.0, d: 20, mat: brickMat, materialName: 'South Deck', grindableTop: true });
+      addRampWedge({ x: -4, z: -10, w: 10, d: 16, yTop: 2.0, dir: '-z', mat: woodMat });
+      addRampWedge({ x: 5, z: -16, w: 10, d: 14, yBase: 1.0, yTop: 3.2, dir: '-z', mat: woodMat });
+      addRampWedge({ x: 0, z: 13, w: 12, d: 12, yTop: 1.8, dir: '+z', mat: woodMat });
+      addRail({ ax: -27, ay: 2.1, az: -8, bx: -10, by: 2.1, bz: -8, color: 0x22d3ee });
+      addRail({ ax: 8, ay: 3.3, az: -24, bx: 26, by: 3.3, bz: -24, color: 0xf472b6 });
+      addRail({ ax: -11, ay: 2.1, az: 22, bx: 12, by: 2.1, bz: 22, color: 0xa78bfa });
+      addStairSet({ x: 0, z: -1, w: 7, d: 10, steps: 6, yTop: 1.2, dir: '-z', mat: concMat });
+      addSolidBox({ x: 25, y: 0.8, z: 10, w: 5, h: 0.9, d: 12, mat: neonA, materialName: 'Neon Manual Pad', grindableTop: true });
+      addCylinderProp({ x: -31, z: -30, radius: 0.5, height: 5, mat: steelMat, materialName: 'Rooftop Vent' });
+      addCylinderProp({ x: 31, z: 27, radius: 0.5, height: 5, mat: steelMat, materialName: 'Rooftop Vent' });
+      addPuddle(-23, 12, 2.4); addPuddle(22, -3, 2.6);
     } else {
       // 1,020m 6-Sector Bot Race Corridor
       const len = CONFIG.RACE_LENGTH + 80;
@@ -952,13 +971,18 @@ import * as THREE from 'three';
           r.vx += (fwdX * sp * sign - r.vx) * Math.min(1, dt * 8);
           r.vz += (fwdZ * sp * sign - r.vz) * Math.min(1, dt * 8);
         }
-        r.vx *= Math.pow(0.72, dt); r.vz *= Math.pow(0.72, dt);
+        const grip = r.surfaceName === 'Wood' || r.surfaceName === 'Ramp' ? 0.80 : (r.surfaceName === 'QuarterPipe' ? 0.86 : 0.72);
+        r.vx *= Math.pow(grip, dt); r.vz *= Math.pow(grip, dt);
       }
       const maxSpd = inp.tuck ? 32 : 25;
       const curSp = Math.hypot(r.vx, r.vz);
       if (curSp > maxSpd) { r.vx = (r.vx / curSp) * maxSpd; r.vz = (r.vz / curSp) * maxSpd; }
     } else {
-      r.vx *= Math.pow(0.96, dt); r.vz *= Math.pow(0.96, dt);
+      // Mid-air steering is responsive but weaker than ground carving.
+      const lateralX = Math.cos(r.yaw), lateralZ = -Math.sin(r.yaw);
+      r.vx += lateralX * steer * 5.2 * dt;
+      r.vz += lateralZ * steer * 5.2 * dt;
+      r.vx *= Math.pow(0.985, dt); r.vz *= Math.pow(0.985, dt);
     }
 
     // Ollie Charge + Coyote Time + Jump Buffer
@@ -967,9 +991,10 @@ import * as THREE from 'three';
     if (r.onGround && inp.ollieHold) { r.charging = true; r.charge = Math.min(1, r.charge + dt * 1.6); }
 
     if (r.jumpBuffer > 0 && r.coyote > 0) {
-      r.vy = 7.2 + r.charge * 5.8;
+      const popCharge = r.charge;
+      r.vy = 7.2 + popCharge * 5.8;
       r.onGround = false; r.coyote = 0; r.jumpBuffer = 0; r.charging = false; r.charge = 0;
-      AudioEngine.pop(r.charge);
+      AudioEngine.pop(popCharge);
     }
 
     // Gravity & Move
@@ -1065,7 +1090,51 @@ import * as THREE from 'three';
   let debugOn = false;
   let audioOn = savedProfile.audio !== false;
   let bestRaceTime = Number.isFinite(savedProfile.bestRaceTime) && savedProfile.bestRaceTime > 0 ? savedProfile.bestRaceTime : null;
-  const career = { races: Number.isFinite(savedProfile.career?.races) ? Math.max(0, savedProfile.career.races) : 0, distance: Number.isFinite(savedProfile.career?.distance) ? Math.max(0, savedProfile.career.distance) : 0, score: Number.isFinite(savedProfile.career?.score) ? Math.max(0, savedProfile.career.score) : 0, bestCombo: Number.isFinite(savedProfile.career?.bestCombo) ? Math.max(0, savedProfile.career.bestCombo) : 0 };
+  const career = {
+    races: Number.isFinite(savedProfile.career?.races) ? Math.max(0, savedProfile.career.races) : 0,
+    distance: Number.isFinite(savedProfile.career?.distance) ? Math.max(0, savedProfile.career.distance) : 0,
+    score: Number.isFinite(savedProfile.career?.score) ? Math.max(0, savedProfile.career.score) : 0,
+    bestCombo: Number.isFinite(savedProfile.career?.bestCombo) ? Math.max(0, savedProfile.career.bestCombo) : 0,
+    xp: Number.isFinite(savedProfile.career?.xp) ? Math.max(0, savedProfile.career.xp) : 0,
+    missions: Array.isArray(savedProfile.career?.missions) ? savedProfile.career.missions.filter(x => typeof x === 'string') : []
+  };
+  const CAREER_MISSIONS = [
+    { id: 'race_podium', mode: 'race', title: 'Podium Finish', detail: 'Finish a bot race in the top 2.', type: 'place', goal: 2, reward: 500 },
+    { id: 'race_champion', mode: 'race', title: 'Apex Champion', detail: 'Win a bot race.', type: 'place', goal: 1, reward: 900 },
+    { id: 'plaza_score', mode: 'plaza', title: 'Sunset Session', detail: 'Bank 3,500 points in Sunset Plaza.', type: 'score', goal: 3500, reward: 400 },
+    { id: 'plaza_combo', mode: 'plaza', title: 'Clean Flow', detail: 'Land a 1,500-point best combo in Sunset Plaza.', type: 'combo', goal: 1500, reward: 650 },
+    { id: 'bowl_score', mode: 'bowl', title: 'Bowl Lines', detail: 'Bank 5,000 points in Apex Bowl Park.', type: 'score', goal: 5000, reward: 550 },
+    { id: 'bowl_combo', mode: 'bowl', title: 'Deep End Master', detail: 'Land a 2,000-point best combo in Apex Bowl Park.', type: 'combo', goal: 2000, reward: 800 },
+    { id: 'roof_score', mode: 'rooftop', title: 'Above the City', detail: 'Bank 4,000 points on Neon Rooftop.', type: 'score', goal: 4000, reward: 700 },
+    { id: 'roof_combo', mode: 'rooftop', title: 'Rooftop Flow', detail: 'Land a 1,800-point best combo on Neon Rooftop.', type: 'combo', goal: 1800, reward: 850 }
+  ];
+  let activeMission = null, missionCompleteThisRun = false;
+  function getMissionForMode(mode) {
+    return CAREER_MISSIONS.find(m => m.mode === mode && !career.missions.includes(m.id)) || null;
+  }
+  function updateCareerBoard() {
+    const next = CAREER_MISSIONS.find(m => !career.missions.includes(m.id));
+    const el = document.getElementById('career-next');
+    if (el) el.textContent = next ? `NEXT: ${next.title} · ${next.detail}` : 'ALL CAREER MISSIONS COMPLETE · APEX LEGEND';
+    const stats = document.getElementById('career-stats');
+    if (stats) stats.textContent = `${career.xp.toLocaleString()} XP · ${career.missions.length}/${CAREER_MISSIONS.length} MISSIONS`;
+  }
+  function completeMission() {
+    if (!activeMission || missionCompleteThisRun || career.missions.includes(activeMission.id)) return;
+    missionCompleteThisRun = true;
+    career.missions.push(activeMission.id); career.xp += activeMission.reward;
+    saveProfile(); updateCareerBoard();
+    showPop(`MISSION COMPLETE · +${activeMission.reward} XP`, '#86efac');
+    const status = document.getElementById('hud-mission-status');
+    if (status) status.textContent = `COMPLETE · +${activeMission.reward} XP`;
+  }
+  function updateMissionProgress() {
+    if (!activeMission || missionCompleteThisRun || activeMission.type === 'place') return;
+    const value = activeMission.type === 'score' ? p1.score : p1.bestCombo;
+    const status = document.getElementById('hud-mission-status');
+    if (status) status.textContent = `${Math.min(value, activeMission.goal).toLocaleString()} / ${activeMission.goal.toLocaleString()}`;
+    if (value >= activeMission.goal) completeMission();
+  }
   function saveProfile() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
@@ -1201,7 +1270,15 @@ import * as THREE from 'three';
   function startGame() {
     AudioEngine.unlock();
     appMode = 'playing'; raceTime = 0;
+    activeMission = getMissionForMode(selectedMode); missionCompleteThisRun = false;
     buildWorld(selectedMode); resetRiders();
+    const missionPanel = document.getElementById('hud-mission');
+    missionPanel.classList.toggle('hidden', !activeMission);
+    if (activeMission) {
+      document.getElementById('hud-mission-title').textContent = activeMission.title;
+      document.getElementById('hud-mission-detail').textContent = activeMission.detail;
+      document.getElementById('hud-mission-status').textContent = activeMission.type === 'place' ? 'TOP 2 REQUIRED' : `0 / ${activeMission.goal.toLocaleString()}`;
+    }
     heroP2.root.visible = selectedMode === 'split';
     document.getElementById('split-divider').style.display = selectedMode === 'split' ? 'block' : 'none';
     document.getElementById('hud-race-bar').classList.toggle('hidden', selectedMode !== 'race');
@@ -1248,6 +1325,8 @@ import * as THREE from 'three';
     career.races += 1; career.distance += CONFIG.RACE_LENGTH; career.score += p1.score; career.bestCombo = Math.max(career.bestCombo, p1.bestCombo); saveProfile();
     if (raceTime > 0 && (!bestRaceTime || raceTime < bestRaceTime)) { bestRaceTime = raceTime; saveProfile(); }
     const list = [{ name: 'YOU', dist: -p1.z, me: true }, ...bots.map(b => ({ name: b.name, dist: -b.z, me: false }))].sort((a, b) => b.dist - a.dist);
+    const playerPlace = list.findIndex(r => r.me) + 1;
+    if (activeMission?.type === 'place' && playerPlace <= activeMission.goal) completeMission();
     const st = document.getElementById('modal-standings');
     st.innerHTML = list.map((r, i) => `<div class="flex justify-between px-3 py-2 rounded-lg text-xs font-bold ${r.me ? 'bg-amber-400/25 border border-amber-400' : 'bg-white/5'}"><span>#${i + 1} · ${r.name}</span><span>${Math.min(CONFIG.RACE_LENGTH, Math.round(r.dist))}m</span></div>`).join('');
     st.classList.remove('hidden');
@@ -1260,6 +1339,7 @@ import * as THREE from 'three';
   }
 
   // Bind UI
+  updateCareerBoard();
   const cg = document.getElementById('coat-grid');
   CONFIG.COATS.forEach(c => {
     const b = document.createElement('button');
@@ -1495,6 +1575,7 @@ import * as THREE from 'three';
 
       // HUD
       document.getElementById('hud-score').textContent = p1.score.toLocaleString();
+      updateMissionProgress();
       document.getElementById('hud-speed').textContent = Math.round(sp1 * 1.65);
       document.getElementById('hud-chain').textContent = p1.combo > 0 ? `${p1.tricks.slice(-3).join(' → ')}  x${p1.mult.toFixed(1)}` : '';
       if (selectedMode === 'split') document.getElementById('hud-p2-score').textContent = p2.score.toLocaleString();
