@@ -1514,7 +1514,9 @@ import * as THREE from 'three';
       };
 
       // Fixed 120Hz Sub-Stepped Physics
-      physAcc += frameDt;
+      // Bound catch-up work after a stalled frame. Never carry an unbounded backlog
+      // into later frames, which can make controls feel delayed after tab switches.
+      physAcc = Math.min(physAcc + frameDt, CONFIG.FIXED_DT * 8);
       lastSubsteps = 0;
       while (physAcc >= CONFIG.FIXED_DT && lastSubsteps < 8) {
         stepRider(p1, heroP1, p1In, CONFIG.FIXED_DT);
