@@ -1053,18 +1053,11 @@ import * as THREE from 'three';
       const ridingCurvedSurface = r.onGround && sup.surf === 'QuarterPipe' &&
         surfaceRise >= -0.45 && surfaceRise <= 1.85;
       if (ridingCurvedSurface) {
-        const previousY = r.y;
+        // The rider's vertical speed is constrained by the analytic curve.
+        // dy/dz = -normal.z / normal.y, so the board follows the ramp without
+        // inventing or deleting momentum when the curve becomes steep.
         r.y = sup.y;
-        r.vy = Math.max(0, (r.y - previousY) / Math.max(dt, 1e-4));
-        // Project velocity onto the local quarter-pipe tangent.
-        const tangentLen = Math.hypot(sup.ny, sup.nz);
-        if (tangentLen > 1e-5) {
-          const tangentZ = -Math.sign(sup.nz || 1) * sup.ny / tangentLen;
-          const tangentY = Math.abs(sup.nz) / tangentLen;
-          const along = r.vz * tangentZ + r.vy * tangentY;
-          r.vz = along * tangentZ;
-          r.vy = along * tangentY;
-        }
+        r.vy = -r.vz * sup.nz / Math.max(0.12, sup.ny);
       }
       const quarterPipeRide = ridingCurvedSurface && sup.surf === 'QuarterPipe';
       const sweptLanding = !r.onGround && previousY >= sup.y - 0.08 && r.y <= sup.y + 0.32 && r.vy <= 0;
