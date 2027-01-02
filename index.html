@@ -70,12 +70,18 @@
           <button data-mode="race" class="mode-btn pill active rounded-full px-3.5 py-1.5 text-xs font-bold">🏁 Bot Race · 1,020m</button>
           <button data-mode="plaza" class="mode-btn pill rounded-full px-3.5 py-1.5 text-xs font-bold">🌅 Sunset Plaza</button>
           <button data-mode="bowl" class="mode-btn pill rounded-full px-3.5 py-1.5 text-xs font-bold">🛹 Apex Bowl Park</button>
+          <button data-mode="rooftop" class="mode-btn pill rounded-full px-3.5 py-1.5 text-xs font-bold">🌃 Neon Rooftop</button>
           <button data-mode="split" class="mode-btn pill rounded-full px-3.5 py-1.5 text-xs font-bold">👥 2P Split-Screen</button>
         </div>
 
         <button id="btn-play" class="btn-play font-display text-sm sm:text-base font-bold tracking-wider px-9 py-2.5 rounded-full flex items-center gap-2">
           <span>▶</span><span>PLAY</span>
         </button>
+      </div>
+
+      <div class="glass rounded-xl px-3 py-2 max-w-3xl">
+        <div class="font-mono-k text-[10px] tracking-widest text-amber-300">APEX CAREER · <span id="career-stats">0 XP · 0/8 MISSIONS</span></div>
+        <div id="career-next" class="text-[11px] text-amber-100/90 mt-1">NEXT: Podium Finish · Finish a bot race in the top 2.</div>
       </div>
 
       <!-- Compact Translucent All-Controls Card -->
@@ -89,7 +95,8 @@
           <div class="flex items-center gap-1.5"><span class="kcap">SPACE</span><span class="text-amber-100/90 truncate">Hold Ollie Pop</span></div>
           <div class="flex items-center gap-1.5"><span class="kcap">Q / E</span><span class="text-amber-100/90 truncate">Kickflip / 360 Shuv</span></div>
           <div class="flex items-center gap-1.5"><span class="kcap">F</span><span class="text-amber-100/90 truncate">Backflip Grab</span>
-          <div class="flex items-center gap-1.5"><span class="kcap">G</span><span class="text-amber-100/90 truncate">Hardflip</span></div></div>
+          <div class="flex items-center gap-1.5"><span class="kcap">G</span><span class="text-amber-100/90 truncate">Hardflip</span></div>
+        <div class="flex items-center gap-1.5"><span class="kcap">WASD AIR</span><span class="text-amber-100/90 truncate">Air steering</span></div></div>
           <div class="flex items-center gap-1.5"><span class="kcap">Z / X</span><span class="text-amber-100/90 truncate">Manual / Nose</span></div>
           <div class="flex items-center gap-1.5"><span class="kcap">S / ↓</span><span class="text-amber-100/90 truncate">Powerslide Brake</span></div>
           <div class="flex items-center gap-1.5"><span class="kcap">SHIFT</span><span class="text-amber-100/90 truncate">Pump / Crouch</span></div>
@@ -198,6 +205,13 @@
             <div id="hud-race-fill" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400" style="width:0%"></div>
           </div>
           <div id="hud-sector" class="font-mono-k text-[10px] text-amber-100/80 mt-1">S1 · 0m / 1020m</div>
+        </div>
+
+        <div id="hud-mission" class="glass rounded-xl px-3 py-2 max-w-[220px] hidden">
+          <div class="font-mono-k text-[9px] tracking-widest text-amber-300">CAREER MISSION</div>
+          <div id="hud-mission-title" class="text-xs font-bold text-white">MISSION</div>
+          <div id="hud-mission-detail" class="text-[10px] text-amber-100/80"></div>
+          <div id="hud-mission-status" class="font-mono-k text-[10px] text-emerald-300 mt-1"></div>
         </div>
 
         <!-- Speed & Quick Icons -->
