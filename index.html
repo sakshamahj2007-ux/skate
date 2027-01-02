@@ -40,77 +40,93 @@
   <div id="popup-layer"></div>
   <div id="apex-performance" aria-live="off">APEX · STARTING</div>
 
-  <!-- ==================== FRONT SCREEN (CONTROLS-FIRST, WARM SUNSET) ==================== -->
-  <div id="start-screen" class="fixed inset-0 z-30 flex flex-col justify-between p-3 sm:p-5 pointer-events-none">
-    <!-- Top Bar -->
-    <div class="flex items-start justify-between gap-3 pointer-events-auto">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <span class="text-2xl sm:text-3xl drop-shadow">🐱</span>
-          <h1 class="font-display text-2xl sm:text-4xl font-bold tracking-wide text-amber-50 drop-shadow-[0_4px_18px_rgba(0,0,0,0.8)]">
-            SKATE <span class="text-amber-400">CATS</span>
-          </h1>
-          <span class="font-mono-k text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-400 text-[#160c0e] shadow">APEX PHYSICS</span>
+  <!-- ==================== APEX FRONT SCREEN ==================== -->
+  <div id="start-screen" class="apex-front fixed inset-0 z-30 flex flex-col justify-between p-4 sm:p-6 lg:p-8 pointer-events-none">
+    <header class="apex-topbar flex items-center justify-between gap-4 pointer-events-auto">
+      <div class="apex-brand">
+        <div class="flex items-center gap-3">
+          <span class="apex-cat-mark" aria-hidden="true">🐈‍⬛</span>
+          <div>
+            <div class="flex items-center flex-wrap gap-2">
+              <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-wide text-amber-50">SKATE <span class="text-amber-400">CATS</span></h1>
+              <span class="apex-edition">APEX / 2027</span>
+            </div>
+            <p class="apex-brand-sub">THE STREETS ARE YOURS · RIDE YOUR LINE</p>
+          </div>
         </div>
-        <p class="text-[11px] tracking-[0.2em] text-amber-200/85 font-semibold pl-1 mt-0.5">
-          120HZ SOLID COLLIDERS · ZERO PASS-THROUGH · GOLDEN-HOUR PLAZA
-        </p>
+      </div>
+      <button id="btn-cust-open" class="apex-customize glass rounded-full px-4 py-2.5 text-xs sm:text-sm font-bold text-amber-100 transition flex items-center gap-2">
+        <span aria-hidden="true">⚙</span><span>RIDER SETUP</span>
+      </button>
+    </header>
+
+    <main class="apex-hero pointer-events-none">
+      <div class="apex-hero-copy">
+        <div class="apex-eyebrow"><span class="apex-live-dot"></span> BUILT TO RIDE · READY TO DROP</div>
+        <div class="apex-headline font-display">FIND YOUR<br/><span>FLOW.</span></div>
+        <p class="apex-subline">Push harder. Land cleaner. Own the park.</p>
+        <div class="apex-feature-row">
+          <span>120 HZ PHYSICS</span><i></i><span>TRICK COMBOS</span><i></i><span>CAT CREW</span>
+        </div>
+      </div>
+      <div class="apex-hero-stamp" aria-hidden="true">
+        <span class="stamp-top">SKATE CATS</span>
+        <span class="stamp-number">A<span>·</span>X</span>
+        <span class="stamp-bottom">APEX DIVISION</span>
+      </div>
+    </main>
+
+    <section class="apex-dock pointer-events-auto" aria-label="Game options and controls">
+      <div class="apex-dock-heading">
+        <div>
+          <div class="apex-section-kicker">01 / CHOOSE YOUR SESSION</div>
+          <div class="apex-section-title">Pick a line. Drop in.</div>
+        </div>
+        <div class="apex-career glass">
+          <span class="apex-career-label">CAREER PROGRESS</span>
+          <strong id="career-stats">0 XP · 0/8 MISSIONS</strong>
+          <span id="career-next">NEXT: Podium Finish · Finish a bot race in the top 2.</span>
+        </div>
       </div>
 
-      <button id="btn-cust-open" class="glass rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-amber-100 hover:border-amber-300 transition flex items-center gap-2">
-        <span>⚙️</span><span>Customize</span>
-      </button>
-    </div>
-
-    <!-- Bottom Controls-First Dock -->
-    <div class="flex flex-col gap-2.5 pointer-events-auto max-w-4xl">
-      <!-- Mode Selector + PLAY -->
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="glass rounded-full p-1.5 flex flex-wrap items-center gap-1.5">
-          <button data-mode="race" class="mode-btn pill active rounded-full px-3.5 py-1.5 text-xs font-bold">🏁 Bot Race · 1,020m</button>
-          <button data-mode="plaza" class="mode-btn pill rounded-full px-3.5 py-1.5 text-xs font-bold">🌅 Sunset Plaza</button>
-          <button data-mode="bowl" class="mode-btn pill rounded-full px-3.5 py-1.5 text-xs font-bold">🛹 Apex Bowl Park</button>
-          <button data-mode="rooftop" class="mode-btn pill rounded-full px-3.5 py-1.5 text-xs font-bold">🌃 Neon Rooftop</button>
-          <button data-mode="split" class="mode-btn pill rounded-full px-3.5 py-1.5 text-xs font-bold">👥 2P Split-Screen</button>
+      <div class="apex-session-row">
+        <div class="apex-mode-grid" role="group" aria-label="Select game mode">
+          <button data-mode="race" class="mode-btn apex-mode-card active"><span class="apex-mode-icon">🏁</span><span class="apex-mode-name">BOT RACE</span><span class="apex-mode-meta">1,020 M · COMPETE</span></button>
+          <button data-mode="plaza" class="mode-btn apex-mode-card"><span class="apex-mode-icon">🌅</span><span class="apex-mode-name">SUNSET PLAZA</span><span class="apex-mode-meta">FREE SKATE</span></button>
+          <button data-mode="bowl" class="mode-btn apex-mode-card"><span class="apex-mode-icon">🛹</span><span class="apex-mode-name">APEX BOWL</span><span class="apex-mode-meta">TRANSITIONS</span></button>
+          <button data-mode="rooftop" class="mode-btn apex-mode-card"><span class="apex-mode-icon">🌃</span><span class="apex-mode-name">NEON ROOFTOP</span><span class="apex-mode-meta">STREET LINES</span></button>
+          <button data-mode="split" class="mode-btn apex-mode-card"><span class="apex-mode-icon">👥</span><span class="apex-mode-name">2 PLAYER</span><span class="apex-mode-meta">SPLIT-SCREEN</span></button>
         </div>
-
-        <button id="btn-play" class="btn-play font-display text-sm sm:text-base font-bold tracking-wider px-9 py-2.5 rounded-full flex items-center gap-2">
-          <span>▶</span><span>PLAY</span>
+        <button id="btn-play" class="btn-play apex-drop-btn font-display font-bold tracking-wider rounded-2xl flex items-center justify-center gap-3">
+          <span class="apex-play-icon">▶</span><span><small>READY WHEN YOU ARE</small>DROP IN</span><span class="apex-play-arrow">↗</span>
         </button>
       </div>
 
-      <div class="glass rounded-xl px-3 py-2 max-w-3xl">
-        <div class="font-mono-k text-[10px] tracking-widest text-amber-300">APEX CAREER · <span id="career-stats">0 XP · 0/8 MISSIONS</span></div>
-        <div id="career-next" class="text-[11px] text-amber-100/90 mt-1">NEXT: Podium Finish · Finish a bot race in the top 2.</div>
-      </div>
-
-      <!-- Compact Translucent All-Controls Card -->
-      <div class="glass rounded-2xl p-3 sm:p-3.5 max-h-[38vh] overflow-y-auto thin-scroll">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-amber-200/15">
-          <span class="font-display text-xs font-bold tracking-wider text-amber-300">🎮 ALL CONTROLS</span>
-          <span class="font-mono-k text-[10px] text-amber-200/75">Press <b class="text-amber-300">H</b> anytime to inspect every solid hitbox</span>
+      <div class="apex-controls glass">
+        <div class="apex-controls-head">
+          <span class="apex-section-kicker">02 / RIDER FIELD GUIDE</span>
+          <span class="apex-controls-note">KEYBOARD CONTROLS · P FOR PHOTO MODE · H FOR HITBOX DEBUG</span>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-3 gap-y-1.5 text-[11px]">
-          <div class="flex items-center gap-1.5"><span class="kcap">WASD</span><span class="text-amber-100/90 truncate">Move / Carve</span></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">SPACE</span><span class="text-amber-100/90 truncate">Hold Ollie Pop</span></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">Q / E</span><span class="text-amber-100/90 truncate">Kickflip / 360 Shuv</span></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">F</span><span class="text-amber-100/90 truncate">Backflip Grab</span>
-          <div class="flex items-center gap-1.5"><span class="kcap">G</span><span class="text-amber-100/90 truncate">Hardflip</span></div>
-        <div class="flex items-center gap-1.5"><span class="kcap">WASD AIR</span><span class="text-amber-100/90 truncate">Air steering</span></div></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">Z / X</span><span class="text-amber-100/90 truncate">Manual / Nose</span></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">S / ↓</span><span class="text-amber-100/90 truncate">Powerslide Brake</span></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">SHIFT</span><span class="text-amber-100/90 truncate">Pump / Crouch</span></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">C</span><span class="text-amber-100/90 truncate">Camera / VX1000</span></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">P</span><span class="text-amber-100/90 truncate">Photo Mode</span></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">H</span><span class="text-amber-100/90 truncate">Hitbox Debug</span></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">R</span><span class="text-amber-100/90 truncate">Reset Rider</span></div>
-          <div class="flex items-center gap-1.5"><span class="kcap">ESC</span><span class="text-amber-100/90 truncate">Pause / Menu</span></div>
+        <div class="apex-controls-grid">
+          <div><span class="kcap">W A S D</span><span>Move / carve</span></div>
+          <div><span class="kcap">SPACE</span><span>Hold ollie</span></div>
+          <div><span class="kcap">Q / E</span><span>Kickflip / shuvit</span></div>
+          <div><span class="kcap">F</span><span>Backflip grab</span></div>
+          <div><span class="kcap">G</span><span>Hardflip</span></div>
+          <div><span class="kcap">Z / X</span><span>Manual / nose</span></div>
+          <div><span class="kcap">S / ↓</span><span>Powerslide brake</span></div>
+          <div><span class="kcap">SHIFT</span><span>Pump / crouch</span></div>
+          <div><span class="kcap">C</span><span>Camera / VX1000</span></div>
+          <div><span class="kcap">P</span><span>Photo mode</span></div>
+          <div><span class="kcap">H</span><span>Hitbox debug</span></div>
+          <div><span class="kcap">R / ESC</span><span>Reset / pause</span></div>
         </div>
-        <div id="p2-note" class="hidden mt-2 pt-2 border-t border-amber-200/15 text-[11px] text-amber-200">
-          <b class="text-amber-300">P2 (2P Split-Screen):</b> Arrows Move/Carve · Enter / Num0 Ollie · J Kickflip · K 360 Shuvit · L Backflip Grab · U Hardflip
+        <div id="p2-note" class="hidden apex-p2-note">
+          <b>P2 · SPLIT-SCREEN:</b> Arrows move · Enter / Num0 ollie · J kickflip · K shuvit · L backflip grab · U hardflip
         </div>
       </div>
-    </div>
+      <div class="apex-footer"><span>SKATE CATS: APEX</span><span>NO MAP. NO LIMITS. JUST LINES.</span><span>EST. 2027</span></div>
+    </section>
   </div>
 
   <!-- ==================== CUSTOMIZE DRAWER ==================== -->
