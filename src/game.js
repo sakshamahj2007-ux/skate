@@ -1122,7 +1122,7 @@ import * as THREE from 'three';
     if (!r.boardDetached) {
       rig.deckGroup.rotation.set(0, r.shuvY + (r.sliding ? 0.55 : 0), r.flipX);
     }
-    rig.body.position.y = r.charging ? 0.32 - r.charge * 0.2 : (inp.tuck ? 0.2 : 0.32 - r.landCompression * 0.12);
+    rig.body.position.y = (r.charging ? 0.32 - r.charge * 0.2 : (inp.tuck ? 0.2 : 0.32)) - r.landCompression * 0.12;
     rig.body.rotation.x = r.backflip + (inp.tuck ? -0.32 : 0);
     rig.tail.rotation.z = Math.sin(performance.now() * 0.006) * 0.35;
     const sp = Math.hypot(r.vx, r.vz);
