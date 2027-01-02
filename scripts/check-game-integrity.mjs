@@ -17,7 +17,7 @@ for (const id of requiredIds) {
 for (const feature of ['CAREER_MISSIONS', 'completeMission', 'updateMissionProgress', 'Lane-aware bot steering', 'Hardflip', 'Neon Rooftop']) {
   if (!game.includes(feature)) throw new Error(`Missing gameplay feature: ${feature}`);
 }
-const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) throw new Error(`Duplicate HTML IDs: ${[...new Set(duplicates)].join(', ')}`);
 
@@ -25,17 +25,17 @@ if (duplicates.length) throw new Error(`Duplicate HTML IDs: ${[...new Set(duplic
 // incorrectly nested elements without requiring a third-party parser.
 const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 const stack = [];
-const tokens = html.match(/<!--[\\s\\S]*?-->|<\\/?[a-zA-Z][^>]*>/g) || [];
+const tokens = html.match(/<!--[\s\S]*?-->|<\/?[a-zA-Z][^>]*>/g) || [];
 for (const token of tokens) {
   if (token.startsWith('<!--') || /^<!/.test(token)) continue;
-  const closing = /^<\\//.test(token);
-  const match = token.match(/^<\\/?([a-zA-Z][\\w:-]*)/);
+  const closing = /^<\//.test(token);
+  const match = token.match(/^<\/?([a-zA-Z][\w:-]*)/);
   if (!match) continue;
   const tag = match[1].toLowerCase();
   if (closing) {
     const open = stack.pop();
     if (open !== tag) throw new Error(`Invalid HTML nesting: closing </${tag}> while <${open || 'nothing'}> is open`);
-  } else if (!voidTags.has(tag) && !/\\/>$/.test(token)) {
+  } else if (!voidTags.has(tag) && !/\/>$/.test(token)) {
     stack.push(tag);
   }
 }
