@@ -36,6 +36,7 @@ Then visit http://localhost:8000.
 - **Bot Race** — race three AI riders through a 1,020 m obstacle course.
 - **Sunset Plaza** — free skate in the enclosed skatepark.
 - **Apex Bowl Park** — a second free-skate venue with a deep transition bowl, quarter-pipes, banks, stairs, hubbas and grind rails.
+- **Neon Rooftop** — elevated decks, transfer ramps, neon rails and a technical street section.
 - **2P Split-Screen** — local two-player skate session.
 
 ## Controls
@@ -72,6 +73,8 @@ Touch controls are available on touch-first devices.
 - Apex Bowl Park adds a second skateable layout with transition and street obstacles.
 - Race opponents now steer between lanes instead of following fixed straight-line paths.
 - Hardflip is available in the air with G (Player 1) or U (Player 2).
+- Career missions track podiums, race wins, score targets and best-combo targets across the plaza, bowl and rooftop. Rewards and mission completions persist in the player profile.
+- Air steering and surface-dependent rolling grip improve control on ramps and flat concrete.
 
 ## Performance notes
 
