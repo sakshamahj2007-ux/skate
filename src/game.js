@@ -1025,6 +1025,24 @@ import * as THREE from 'three';
     if (!r.grinding) {
       const sup = evalSupport(r.x, r.z, r.y);
       r.slopeAngle = Math.acos(Math.max(-1, Math.min(1, sup.ny))) * (180 / Math.PI);
+      // Follow the curved quarter-pipe while grounded. Previously the rider
+      // stayed at floor height as the ramp rose, hitting the transition/lip.
+      const surfaceRise = sup.y - r.y;
+      const ridingCurvedSurface = r.onGround && sup.surf === 'QuarterPipe' &&
+        surfaceRise >= -0.18 && surfaceRise <= 0.72;
+      if (ridingCurvedSurface) {
+        const previousY = r.y;
+        r.y = sup.y;
+        r.vy = Math.max(0, (r.y - previousY) / Math.max(dt, 1e-4));
+        // Project velocity onto the local quarter-pipe tangent.
+        const tangentLen = Math.hypot(sup.ny, sup.nz);
+        if (tangentLen > 1e-5) {
+          const tx = -sup.nz / tangentLen, ty = sup.ny / tangentLen;
+          const along = r.vz * tx + r.vy * ty;
+          r.vz = along * tx;
+          r.vy = along * ty;
+        }
+      }
       if (r.y <= sup.y + 0.14 && r.vy <= 1.8) {
         if (!r.onGround) {
           AudioEngine.land(Math.min(1, Math.abs(r.vy) / 14));
