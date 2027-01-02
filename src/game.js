@@ -1081,7 +1081,7 @@ import * as THREE from 'three';
         r.onGround = true; r.surfaceName = sup.surf;
         r.groundNx = sup.nx; r.groundNy = sup.ny; r.groundNz = sup.nz;
         // Project gravity onto the contact plane for ramps in either axis.
-        if (sup.ny < 0.999 && !quarterPipeRide) {
+        if (sup.ny < 0.999) {
           r.vx += sup.nx * sup.ny * CONFIG.GRAVITY * 0.45 * dt;
           r.vz += sup.nz * sup.ny * CONFIG.GRAVITY * 0.45 * dt;
         }
