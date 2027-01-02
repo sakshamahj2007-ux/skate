@@ -759,10 +759,11 @@ import * as THREE from 'three';
       vx: 0, vy: 0, vz: 0,
       yaw: 0,
       onGround: true, surfaceName: 'Concrete', slopeAngle: 0,
+      groundNx: 0, groundNy: 1, groundNz: 0,
       coyote: 0, jumpBuffer: 0,
       charging: false, charge: 0,
       grinding: false, rail: null, railT: 0, balance: 0, grindName: '50-50 GRIND',
-      manual: 0, sliding: false,
+      manual: 0, sliding: false, landCompression: 0,
       flipX: 0, shuvY: 0, backflip: 0,
       bailTimer: 0,
       // Detached rigid-body board on bail
@@ -810,7 +811,7 @@ import * as THREE from 'three';
         const qy = q.yBase + q.height * (1 - Math.sqrt(Math.max(0, 1 - u * u)));
         // Give a grounded rider enough capture margin to climb the curve
         // continuously instead of losing support between physics substeps.
-        if (qy <= y + 1.35 && qy >= bestY) {
+        if (qy <= y + 1.85 && qy >= bestY) {
           bestY = qy; surf = 'QuarterPipe';
           // Surface normal from the actual circular-arc derivative.
           const slope = (q.height / q.radius) * u / Math.max(0.12, Math.sqrt(Math.max(0.01, 1 - u * u)));
@@ -865,8 +866,8 @@ import * as THREE from 'three';
         const vn = r.vx * nx + r.vz * nz;
         if (vn < 0) {
           if (-vn > maxVn) { maxVn = -vn; hitNormal.set(nx, nz); }
-          r.vx -= nx * vn * (1 + 0.15);
-          r.vz -= nz * vn * (1 + 0.15);
+          r.vx -= nx * vn * (1 + CONFIG.WALL_RESTITUTION);
+          r.vz -= nz * vn * (1 + CONFIG.WALL_RESTITUTION);
           r.vx *= 0.92; r.vz *= 0.92;
         }
       }
@@ -884,7 +885,7 @@ import * as THREE from 'three';
         const vn = r.vx * nx + r.vz * nz;
         if (vn < 0) {
           if (-vn > maxVn) { maxVn = -vn; hitNormal.set(nx, nz); }
-          r.vx -= nx * vn * 1.25; r.vz -= nz * vn * 1.25;
+          r.vx -= nx * vn * (1 + CONFIG.WALL_RESTITUTION); r.vz -= nz * vn * (1 + CONFIG.WALL_RESTITUTION);
         }
       }
     }
@@ -941,6 +942,7 @@ import * as THREE from 'three';
       return;
     }
 
+    r.landCompression = Math.max(0, r.landCompression - dt * 3.5);
     const fwdX = -Math.sin(r.yaw), fwdZ = -Math.cos(r.yaw);
     const speed = Math.hypot(r.vx, r.vz);
     const steer = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
@@ -949,19 +951,20 @@ import * as THREE from 'three';
       const rl = r.rail;
       const ax = rl.ax, ay = rl.ay, az = rl.az, bx = rl.bx, by = rl.by, bz = rl.bz;
       const dx = bx - ax, dy = by - ay, dz = bz - az;
-      const len = Math.hypot(dx, dy, dz);
-      const dirSign = (r.vx * dx + r.vz * dz) >= 0 ? 1 : -1;
-      const gSpd = Math.max(6, speed + (-(dy / len) * CONFIG.GRAVITY * dirSign) * dt);
+      const len = Math.hypot(dx, dy, dz) || 1;
+      const dirSign = (r.vx * dx + r.vy * dy + r.vz * dz) >= 0 ? 1 : -1;
+      const railSpeed = Math.hypot(r.vx, r.vy, r.vz);
+      const gSpd = Math.max(4.5, railSpeed + (-(dy / len) * CONFIG.GRAVITY * dirSign) * dt);
       r.railT += (gSpd / len) * dirSign * dt;
       r.x = ax + dx * r.railT; r.y = ay + dy * r.railT; r.z = az + dz * r.railT;
-      r.vx = (dx / len) * gSpd * dirSign; r.vz = (dz / len) * gSpd * dirSign;
+      r.vx = (dx / len) * gSpd * dirSign; r.vy = (dy / len) * gSpd * dirSign; r.vz = (dz / len) * gSpd * dirSign;
       r.balance += (-steer * 2.2 + Math.sin(performance.now() * 0.01) * 0.65) * dt;
       r.combo += Math.round(160 * dt);
-      if (Math.random() < 0.5) spawnParticle(new THREE.Vector3(r.x, r.y + 0.05, r.z), new THREE.Vector3((Math.random() - 0.5) * 4, 2.5, (Math.random() - 0.5) * 4), 0xfde047, 0.07, 0.2);
+      if (Math.random() < 0.18) spawnParticle(new THREE.Vector3(r.x, r.y + 0.05, r.z), new THREE.Vector3((Math.random() - 0.5) * 4, 2.5, (Math.random() - 0.5) * 4), 0xfde047, 0.07, 0.2);
       if (Math.random() < 0.08) rig.scuff();
       if (Math.abs(r.balance) >= 1.0) { triggerBail(r, rig, 1, 0); return; }
-      if (r.railT <= 0 || r.railT >= 1) { r.grinding = false; r.onGround = false; r.vy = 2.6; }
-      if (inp.jumpPress) { r.grinding = false; r.onGround = false; r.vy = 9.2; r.jumpBuffer = 0; AudioEngine.pop(0.7); }
+      if (r.railT <= 0 || r.railT >= 1) { r.grinding = false; r.onGround = false; r.vy += 1.8; }
+      if (inp.jumpPress) { r.grinding = false; r.onGround = false; r.vy += 8.0; r.jumpBuffer = 0; AudioEngine.pop(0.7); }
       return;
     }
 
@@ -1008,12 +1011,16 @@ import * as THREE from 'three';
 
     if (r.jumpBuffer > 0 && r.coyote > 0) {
       const popCharge = r.charge;
-      r.vy = 7.2 + popCharge * 5.8;
+      const rampPop = r.slopeAngle > 8 ? 2.8 : 0;
+      r.vx += r.groundNx * rampPop;
+      r.vy = 7.2 + popCharge * 5.8 + r.groundNy * rampPop * 0.35;
+      r.vz += r.groundNz * rampPop;
       r.onGround = false; r.coyote = 0; r.jumpBuffer = 0; r.charging = false; r.charge = 0;
       AudioEngine.pop(popCharge);
     }
 
-    // Gravity & Move
+    // Gravity & Move. Keep the previous height for robust swept landing checks.
+    const previousY = r.y;
     r.vy -= CONFIG.GRAVITY * dt;
     r.x += r.vx * dt; r.z += r.vz * dt; r.y += r.vy * dt;
 
@@ -1025,9 +1032,9 @@ import * as THREE from 'three';
       for (const rl of Registry.rails) {
         const abx = rl.bx - rl.ax, aby = rl.by - rl.ay, abz = rl.bz - rl.az;
         const len2 = abx * abx + aby * aby + abz * abz;
-        const t = Math.max(0, Math.min(1, ((r.x - rl.ax) * abx + (r.z - rl.az) * abz) / (abx * abx + abz * abz || 1)));
+        const t = Math.max(0, Math.min(1, ((r.x - rl.ax) * abx + (r.y - rl.ay) * aby + (r.z - rl.az) * abz) / len2));
         const px = rl.ax + abx * t, py = rl.ay + aby * t, pz = rl.az + abz * t;
-        if (Math.hypot(r.x - px, r.z - pz) <= 0.62 && Math.abs(r.y - py) <= 0.52) {
+        if (Math.hypot(r.x - px, r.y - py, r.z - pz) <= 0.72) {
           r.grinding = true; r.rail = rl; r.railT = t; r.balance = 0;
           r.grindName = ['50-50 GRIND', '5-0 GRIND', 'NOSEGRIND', 'BOARDSLIDE'][Math.floor(Math.random() * 4)];
           r.mult += 0.5; r.tricks.push(r.grindName);
@@ -1045,24 +1052,23 @@ import * as THREE from 'three';
       // stayed at floor height as the ramp rose, hitting the transition/lip.
       const surfaceRise = sup.y - r.y;
       const ridingCurvedSurface = r.onGround && sup.surf === 'QuarterPipe' &&
-        surfaceRise >= -0.35 && surfaceRise <= 1.35;
+        surfaceRise >= -0.45 && surfaceRise <= 1.85;
       if (ridingCurvedSurface) {
-        const previousY = r.y;
+        // The rider's vertical speed is constrained by the analytic curve.
+        // dy/dz = -normal.z / normal.y, so the board follows the ramp without
+        // inventing or deleting momentum when the curve becomes steep.
         r.y = sup.y;
-        r.vy = Math.max(0, (r.y - previousY) / Math.max(dt, 1e-4));
-        // Project velocity onto the local quarter-pipe tangent.
-        const tangentLen = Math.hypot(sup.ny, sup.nz);
-        if (tangentLen > 1e-5) {
-          const tangentZ = -Math.sign(sup.nz || 1) * sup.ny / tangentLen;
-          const tangentY = Math.abs(sup.nz) / tangentLen;
-          const along = r.vz * tangentZ + r.vy * tangentY;
-          r.vz = along * tangentZ;
-          r.vy = along * tangentY;
-        }
+        r.vy = -r.vz * sup.nz / Math.max(0.12, sup.ny);
       }
-      if (r.y <= sup.y + 0.14 && r.vy <= 1.8) {
+      const quarterPipeRide = ridingCurvedSurface && sup.surf === 'QuarterPipe';
+      const sweptLanding = !r.onGround && previousY >= sup.y - 0.08 && r.y <= sup.y + 0.32 && r.vy <= 0;
+      if ((r.y <= sup.y + 0.32 && r.vy <= 1.8) || quarterPipeRide || sweptLanding) {
         if (!r.onGround) {
-          AudioEngine.land(Math.min(1, Math.abs(r.vy) / 14));
+          const landingSpeed = Math.abs(r.vy);
+          r.landCompression = Math.min(1, landingSpeed / 14);
+          const landingAbsorb = Math.min(0.16, landingSpeed * 0.008);
+          r.vx *= 1 - landingAbsorb; r.vz *= 1 - landingAbsorb;
+          AudioEngine.land(Math.min(1, landingSpeed / 14));
           if (r.flipX > 0.65 || r.backflip > 0.65) { triggerBail(r, rig, 0, 1); return; }
           if (r.combo > 0) {
             r.bestCombo = Math.max(r.bestCombo, r.combo * r.mult);
@@ -1078,13 +1084,20 @@ import * as THREE from 'three';
         // Zeroing it here erased the launch velocity every grounded substep.
         if (!(sup.surf === 'QuarterPipe' && ridingCurvedSurface)) r.vy = 0;
         r.onGround = true; r.surfaceName = sup.surf;
-        // Gravity acts along the surface tangent, not into its normal.
-        if (sup.ny < 0.999 && !(sup.surf === 'QuarterPipe' && ridingCurvedSurface)) {
-          const tangentZ = -Math.sign(sup.nz || 1) * sup.ny;
-          const tangentY = Math.abs(sup.nz);
-          const tangentLen = Math.hypot(tangentZ, tangentY) || 1;
-          const gravityAlong = CONFIG.GRAVITY * tangentY / tangentLen * 0.45 * dt;
-          r.vz += tangentZ / tangentLen * gravityAlong;
+        r.groundNx = sup.nx; r.groundNy = sup.ny; r.groundNz = sup.nz;
+        // Project gravity onto the contact plane for ramps in either axis.
+        if (sup.ny < 0.999) {
+          r.vx += sup.nx * sup.ny * CONFIG.GRAVITY * 0.45 * dt;
+          r.vz += sup.nz * sup.ny * CONFIG.GRAVITY * 0.45 * dt;
+        }
+        // Pump through transitions: crouch adds a modest speed impulse while on a curve.
+        if (inp.tuck && sup.surf === 'QuarterPipe') {
+          const planarSpeed = Math.hypot(r.vx, r.vz);
+          if (planarSpeed > 0.5) {
+            const pump = 3.2 * dt;
+            r.vx += (r.vx / planarSpeed) * pump;
+            r.vz += (r.vz / planarSpeed) * pump;
+          }
         }
       } else {
         r.onGround = false; r.surfaceName = 'Air';
@@ -1103,11 +1116,13 @@ import * as THREE from 'three';
 
   function syncRig(r, rig, inp, dt) {
     rig.root.position.set(r.x, r.y, r.z);
-    rig.root.rotation.set(r.manual * 0.22, r.yaw, 0);
+    const fwdX = -Math.sin(r.yaw), fwdZ = -Math.cos(r.yaw);
+    const boardPitch = r.onGround ? Math.atan2(-(r.groundNx * fwdX + r.groundNz * fwdZ), Math.max(0.15, r.groundNy)) : 0;
+    rig.root.rotation.set(r.manual * 0.22 + boardPitch, r.yaw, 0);
     if (!r.boardDetached) {
       rig.deckGroup.rotation.set(0, r.shuvY + (r.sliding ? 0.55 : 0), r.flipX);
     }
-    rig.body.position.y = r.charging ? 0.32 - r.charge * 0.2 : (inp.tuck ? 0.2 : 0.32);
+    rig.body.position.y = (r.charging ? 0.32 - r.charge * 0.2 : (inp.tuck ? 0.2 : 0.32)) - r.landCompression * 0.12;
     rig.body.rotation.x = r.backflip + (inp.tuck ? -0.32 : 0);
     rig.tail.rotation.z = Math.sin(performance.now() * 0.006) * 0.35;
     const sp = Math.hypot(r.vx, r.vz);
